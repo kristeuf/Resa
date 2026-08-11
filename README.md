@@ -1,61 +1,107 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Réservations
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Gestion des réservations clients pour un réseau de magasins à La Réunion.
+Un commercial enregistre la demande d'un client sur une référence du catalogue
+Navision, la suit jusqu'à la livraison, et l'annote au fil des échanges.
 
-## About Laravel
+Back-office [Filament](https://filamentphp.com) sur [Laravel](https://laravel.com),
+plus une API REST pour les intégrations tierces.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Domaine
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Modèle | Rôle |
+|---|---|
+| `Shop` | Un magasin du réseau (Saint-Denis, Saint-Gilles…) |
+| `User` | Commercial, responsable (`is_manager`) ou administrateur (`is_admin`) |
+| `Product` | Référence du catalogue Navision, avec ses stocks par emplacement |
+| `Reservation` | Demande d'un client sur une référence, rattachée à une boutique |
+| `ReservationComment` | Suivi de la relation client, horodaté et attribué |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Cloisonnement par boutique
 
-## Learning Laravel
+Un utilisateur ne voit et ne modifie que les réservations de la boutique à
+laquelle il est rattaché. Cette règle est portée par le scope
+`Reservation::visibleTo()` et les policies ; elle n'est pas laissée à
+l'appréciation de chaque écran.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Un administrateur n'a pas de boutique de rattachement et voit tout le réseau.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+### États d'une réservation
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Définis une seule fois dans `App\Enums\ReservationStatus`, avec leurs libellés
+et couleurs : à contacter, acompte validé, en stock, annulée, livrée.
 
-## Laravel Sponsors
+## Installation
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+```
 
-### Premium Partners
+Puis `composer dev` (serveur, queue, logs et Vite en parallèle), ou
+`php artisan serve` seul.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Le back-office est sur `/admin`. Le seeder crée un compte par rôle, tous avec
+le mot de passe `password` :
 
-## Contributing
+- `admin@example.re` — administrateur réseau
+- `responsable.sd@example.re` — responsable Saint-Denis
+- `commercial.sd@example.re` — commercial Saint-Denis
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+(idem pour `sg`, `sp`, `sz`, `sc`.)
 
-## Code of Conduct
+## Import du catalogue
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+`/admin/import-products`, réservé aux administrateurs. Accepte un export
+Navision en `.xlsx`, `.xls` ou `.csv`, dont la première ligne porte les
+en-têtes.
 
-## Security Vulnerabilities
+Seule `ref` est obligatoire et sert de clé de rapprochement : une référence
+déjà connue voit ses prix et stocks mis à jour, elle n'est pas dupliquée. Un
+export complet peut donc être rejoué à volonté. Les prix acceptent la virgule
+décimale et les séparateurs de milliers.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Colonnes reconnues : `ref`, `name`, `name2`, `prix_revient`, `prix_vente`,
+`family`, `sous_family`, et les emplacements de stock listés dans
+`Product::STOCK_COLUMNS`.
 
-## License
+## API
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Authentification par token Sanctum.
+
+```bash
+curl -X POST https://…/api/auth/login \
+  -H 'Accept: application/json' \
+  -d 'email=commercial.sd@example.re&password=…&device_name=integration'
+```
+
+Le token retourné se présente ensuite en `Authorization: Bearer …`.
+
+| Méthode | Route | Description |
+|---|---|---|
+| `POST` | `/api/auth/login` | Émet un token (6 tentatives/minute) |
+| `POST` | `/api/auth/logout` | Révoque le token courant |
+| `GET` | `/api/user` | Utilisateur authentifié |
+| `GET` | `/api/products` | Catalogue paginé — `search`, `family`, `in_stock`, `per_page` |
+| `GET\|POST\|PUT\|DELETE` | `/api/products/{id}` | CRUD catalogue |
+| `GET` | `/api/shops` | Boutiques du réseau |
+
+## Tests
+
+```bash
+php artisan test
+```
+
+La suite couvre les policies, le cloisonnement par boutique, l'API, l'import
+et le rendu du panel.
+
+## Qualité
+
+```bash
+./vendor/bin/pint    # formatage
+composer audit       # avis de sécurité des dépendances
+```
