@@ -29,7 +29,28 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'is_admin' => false,
+            'is_manager' => false,
+            'shop_id' => \App\Models\Shop::factory(),
         ];
+    }
+
+    /**
+     * Administrateur réseau : voit toutes les boutiques, n'est rattaché à aucune.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+            'shop_id' => null,
+        ]);
+    }
+
+    public function manager(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_manager' => true,
+        ]);
     }
 
     /**
