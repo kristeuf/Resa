@@ -43,27 +43,39 @@ class ProductResource extends Resource
                             ->required()
                             ->maxLength(255)
                             ->columnSpan(['md' => 6]),
+                        Forms\Components\TextInput::make('name2')
+                            ->label('Complément de désignation')
+                            ->maxLength(255)
+                            ->columnSpan(['md' => 12]),
+                        Forms\Components\TextInput::make('family')
+                            ->label('Famille')
+                            ->maxLength(255)
+                            ->columnSpan(['md' => 6]),
+                        Forms\Components\TextInput::make('sous_family')
+                            ->label('Sous-famille')
+                            ->maxLength(255)
+                            ->columnSpan(['md' => 6]),
+                        Forms\Components\TextInput::make('prix_revient')
+                            ->label('Prix de revient')
+                            ->numeric()
+                            ->prefix('€')
+                            ->default(0)
+                            ->columnSpan(['md' => 6]),
+                        Forms\Components\TextInput::make('prix_vente')
+                            ->label('Prix de vente')
+                            ->numeric()
+                            ->prefix('€')
+                            ->default(0)
+                            ->columnSpan(['md' => 6]),
                     ])
             ]);
     }
 
     public static function table(Table $table): Table
     {
-        // 1. Définition centralisée : On change ici, ça change Colonnes ET Filtres
-        $stockColumns = [
-            'central'   => 'Stock Central',
-            'stock_pro' => 'Stock Pro',
-            'mag_sd'    => 'Stock Saint-Denis',
-            'mag_sg'    => 'Stock Saint-Gilles',
-            'mag_sp'    => 'Stock Saint-Pierre',
-            'mag_sz'    => 'Stock Sainte-Suzanne',
-            'mag_sc'    => 'Stock Sainte-Clotilde',
-            'mt_sd'     => 'SAV SD',
-            'mt_sg'     => 'SAV SG',
-            'mt_sp'     => 'SAV SP',
-            'mt_sz'     => 'SAV SZ',
-            'sav_ff'    => 'SAV FF',
-        ];
+        // Définition centralisée sur le modèle : colonnes, filtres et calcul du
+        // stock total dérivent tous de Product::STOCK_COLUMNS.
+        $stockColumns = Product::STOCK_COLUMNS;
 
         return $table
             ->columns([
@@ -98,14 +110,7 @@ class ProductResource extends Resource
                 Tables\Columns\TextColumn::make('total_stock')
                     ->label('STOCK TOTAL')
                     ->weight('bold')
-                    ->state(function (Product $record) {
-                        return 
-                            $record->central + $record->stock_pro + 
-                            $record->mag_sd + $record->mag_sg + $record->mag_sp + 
-                            $record->mag_sz + $record->mag_sc + 
-                            $record->mt_sd + $record->mt_sg + $record->mt_sp + 
-                            $record->mt_sz + $record->sav_ff;
-                    })
+                    ->state(fn (Product $record): int => $record->total_stock)
                     ->badge()
                     ->color(fn (int $state): string => match (true) {
                         $state <= 0 => 'danger',

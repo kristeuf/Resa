@@ -16,51 +16,51 @@ class LatestReservations extends BaseWidget
 
     protected function getTableQuery(): Builder|Relation|null
     {
-        $query = Reservation::query()->latest();
-
-        $user = auth()->user();
-        if ($user && !$user->is_admin && $user->shop_id) {
-            $query->where('shop_id', $user->shop_id);
-        }
-
-        return $query;
+        return Reservation::query()
+            ->with(['product', 'shop'])
+            ->visibleTo(auth()->user())
+            ->latest();
     }
 
     protected function getTableColumns(): array
     {
         return [
-            Tables\Columns\TextColumn::make('purchase_order')->label('Bon de commande')->searchable()->prefix('BC-'),
+            Tables\Columns\TextColumn::make('purchase_order')
+                ->label('Bon de commande')
+                ->prefix('BC-')
+                ->searchable(),
             Tables\Columns\TextColumn::make('full_name')
                 ->label('Nom')
-                ->getStateUsing(fn (Reservation $record): string => "{$record->first_name} {$record->last_name}")
+                ->getStateUsing(fn (Reservation $record): string => $record->full_name)
                 ->searchable(['first_name', 'last_name']),
-            Tables\Columns\TextColumn::make('product.name')->label('Produit')->searchable()->tooltip(fn (Reservation $record): string => $record->product->name)->limit(50),
-            Tables\Columns\TextColumn::make('status')->label('État')->badge()
-                ->colors([
-                    'warning' => 'A_contacte',
-                    'primary' => 'Accompte_valide',
-                    'success' => 'Disponible',
-                    'danger'  => 'annulee',
-                    'info'    => 'livree',
-                ])              
-                ->formatStateUsing(fn ($state) => [
-                        'A_contacte'      => 'À contacter',
-                        'Accompte_valide' => 'Accompte validé',
-                        'Disponible'      => 'En stock',
-                        'annulee'         => 'Commande annulée',
-                        'livree'          => 'Commande livrée',
-                    ][$state] ?? $state),
+
+            // product_id est nullOnDelete : la lecture directe plantait sur les
+            // réservations dont la référence a été retirée du catalogue.
+            Tables\Columns\TextColumn::make('product.name')
+                ->label('Produit')
+                ->getStateUsing(fn (Reservation $record): string => $record->product?->name ?? '— produit supprimé —')
+                ->tooltip(fn (Reservation $record): ?string => $record->product?->name)
+                ->limit(50)
+                ->searchable(),
+
+            Tables\Columns\TextColumn::make('status')
+                ->label('État')
+                ->badge(),
+
             Tables\Columns\TextColumn::make('created_at')
                 ->label('Créé')
-                ->timezone(fn () => auth()->user()?->timezone ?? 'Indian/Reunion')
                 ->since()
                 ->dateTimeTooltip(),
             Tables\Columns\TextColumn::make('updated_at')
                 ->label('Maj')
-                ->timezone(fn () => auth()->user()?->timezone ?? 'Indian/Reunion')
                 ->since()
                 ->dateTimeTooltip(),
         ];
+    }
+
+    protected function getTableRecordsPerPageSelectOptions(): array
+    {
+        return [10, 25, 50];
     }
 
     public function getColumnSpan(): int|string|array

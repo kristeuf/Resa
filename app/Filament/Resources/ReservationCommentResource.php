@@ -56,7 +56,7 @@ class ReservationCommentResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('client_name')
                     ->label('Client')
-                    ->state(fn ($record) => trim((($record->reservation->first_name ?? '') . ' ' . ($record->reservation->last_name ?? ''))))
+                    ->state(fn ($record) => trim((($record->reservation?->first_name ?? '') . ' ' . ($record->reservation?->last_name ?? ''))))
                     ->sortable()
                     ->searchable(),
                 Tables\Columns\TextColumn::make('reservation.purchase_order')
@@ -103,7 +103,8 @@ class ReservationCommentResource extends Resource
         return parent::getEloquentQuery()
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
-            ]);
+            ])
+            ->with(['reservation', 'user']);
     }
 
     public static function getRelations(): array
