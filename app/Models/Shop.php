@@ -3,22 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\{BelongsTo};
-
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Shop extends Model
 {
-    //
-        protected $fillable = ['name','slug'];
+    protected $fillable = ['name', 'slug'];
 
-        public function reservation(): BelongsTo
+    public function reservations(): HasMany
     {
-        return $this->belongsTo(Reservation::class);
+        return $this->hasMany(Reservation::class);
     }
 
-        public function user(): BelongsTo
+    public function users(): HasMany
     {
-        return $this->belongsTo(User::class);
+        return $this->hasMany(User::class);
     }
-
 }

@@ -3,38 +3,54 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function login(Request $request)
+    /**
+     * Émet un token Sanctum. Les routes de l'API étant protégées par
+     * `auth:sanctum`, une authentification par session ne suffisait pas.
+     */
+    public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
-            'email' => ['email', 'required'],
-            'password' => ['required'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+            'device_name' => ['sometimes', 'string', 'max:255'],
         ]);
 
-        if (Auth::attempt($credentials)){
-            $request->session()->regenerate();
-            return response()->json(['success' => 'true']);
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.failed'),
+            ]);
         }
 
-        throw ValidationException::withMessages([
-            
-            'email' => 'Wrong credentials',
+        $token = $user->createToken(
+            $credentials['device_name'] ?? $request->userAgent() ?? 'api'
+        );
+
+        return response()->json([
+            'token' => $token->plainTextToken,
+            'user' => $user->only(['id', 'name', 'email', 'shop_id']),
         ]);
     }
-        // Logout (GET, Auth Token)
-    public function logout()
+
+    /**
+     * Révoque uniquement le token courant, pas toute la session de l'utilisateur
+     * sur ses autres appareils.
+     */
+    public function logout(Request $request): JsonResponse
     {
-        // To get all tokens of logged in user and delete that
-        request()->user()->tokens()->delete();
- 
+        $request->user()->currentAccessToken()->delete();
+
         return response()->json([
-            "status" => true,
-            "message" => "User logged out"
+            'message' => 'Déconnecté.',
         ]);
     }
 }
