@@ -1,0 +1,27 @@
+# Environnement
+www/.env
+www/.env.*
+!www/.env.example
+
+# Laravel
+www/vendor/
+www/node_modules/
+
+www/storage/logs/*
+www/storage/framework/cache/*
+www/storage/framework/sessions/*
+www/storage/framework/views/*
+www/bootstrap/cache/*.php
+
+# IDE
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+__MACOSX/
+
+# Archives
+*.zip
+*.tar
+*.tar.gz

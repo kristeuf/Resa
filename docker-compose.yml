@@ -1,0 +1,40 @@
+
+version: "3.7"
+services:
+    www_resa:
+        build: php
+        container_name: www_resa
+        volumes:
+            - ./php/vhosts:/etc/apache2/sites-enabled
+            - ./php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini
+            - ./www:/var/www:rw
+        restart: always
+        networks:
+            - proxy
+            - dbnet
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=proxy"
+            
+            - "traefik.http.routers.resa-secure.entrypoints=websecure"
+            - "traefik.http.routers.resa-secure.rule=Host(`resa.kristouf.info`)"
+            - "traefik.http.routers.resa-secure.tls=true"
+            - "traefik.http.routers.resa-secure.tls.certresolver=letsencrypt"
+            - "traefik.http.routers.resa-secure.service=resa-service"
+            
+            - "traefik.http.routers.resa-livewire.entrypoints=websecure"
+            - "traefik.http.routers.resa-livewire.rule=Host(`resa.kristouf.info`) && PathPrefix(`/livewire`)"
+            - "traefik.http.routers.resa-livewire.tls=true"
+            - "traefik.http.routers.resa-livewire.priority=100"
+            - "traefik.http.routers.resa-livewire.service=resao-service"
+
+            - "traefik.http.services.resa-service.loadbalancer.server.port=80"
+
+networks:
+  proxy:
+    external: true
+  dbnet:
+        external: true
+volumes:
+    db-data:
+       driver: local
