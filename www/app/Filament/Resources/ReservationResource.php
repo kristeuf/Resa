@@ -148,13 +148,25 @@ class ReservationResource extends Resource
                     ->prefix('BC-')
 		    ->sortable()
                     ->searchable(),
+                // product_id est en nullOnDelete : sans précaution, la liste
+                // entière cassait dès qu'un article quittait le catalogue.
                 Tables\Columns\TextColumn::make('product.name')
                     ->label('Produit')
                     ->sortable()
-		    ->limit(50)
-                    ->tooltip(fn (Reservation $record): string => "Ref : {$record->product->ref} - Designation : {$record->product->name}")
-		    ->getStateUsing(fn(Reservation $record): string => "{$record->product->ref} - {$record->product->name}")
-                    ->searchable(['products.SKU', 'products.name']),
+                    ->limit(50)
+                    ->tooltip(fn (Reservation $record): ?string => $record->product
+                        ? "Ref : {$record->product->ref} - Designation : {$record->product->name}"
+                        : null)
+                    ->getStateUsing(fn (Reservation $record): string => $record->product
+                        ? "{$record->product->ref} - {$record->product->name}"
+                        : '— produit supprimé —')
+                    // La colonne s'appelle « ref » : « products.SKU » n'existe pas.
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas(
+                        'product',
+                        fn (Builder $query) => $query
+                            ->where('ref', 'like', "%{$search}%")
+                            ->orWhere('name', 'like', "%{$search}%")
+                    )),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->label('État')
@@ -219,6 +231,7 @@ class ReservationResource extends Resource
 
                             $statusLabels = [
                                 'A_contacte'      => 'À contacter',
+                                'client_contacte' => 'Client contacté',
                                 'Accompte_valide' => 'Accompte validé',
                                 'Disponible'      => 'En stock',
                                 'annulee'         => 'Commande annulée',
@@ -233,7 +246,7 @@ class ReservationResource extends Resource
                                         $row->email,
                                         $row->phone,
                                         $row->purchase_order ? ('BC-' . $row->purchase_order) : null,
-                                        $row->product->name,
+                                        $row->product?->name,
                                         $statusLabels[$row->status] ?? $row->status,
                                         $row->comments_count,
                                         $row->creator->name,

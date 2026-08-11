@@ -34,7 +34,13 @@ class LatestReservations extends BaseWidget
                 ->label('Nom')
                 ->getStateUsing(fn (Reservation $record): string => "{$record->first_name} {$record->last_name}")
                 ->searchable(['first_name', 'last_name']),
-            Tables\Columns\TextColumn::make('product.name')->label('Produit')->searchable()->tooltip(fn (Reservation $record): string => $record->product->name)->limit(50),
+            Tables\Columns\TextColumn::make('product.name')
+                ->label('Produit')
+                ->searchable()
+                // Le produit peut avoir quitté le catalogue (nullOnDelete).
+                ->getStateUsing(fn (Reservation $record): string => $record->product?->name ?? '— produit supprimé —')
+                ->tooltip(fn (Reservation $record): ?string => $record->product?->name)
+                ->limit(50),
             Tables\Columns\TextColumn::make('status')->label('État')->badge()
                 ->colors([
                     'warning' => 'A_contacte',

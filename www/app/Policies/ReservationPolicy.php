@@ -4,63 +4,68 @@ namespace App\Policies;
 
 use App\Models\Reservation;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class ReservationPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
         return true;
     }
 
     /**
-     * Determine whether the user can view the model.
+     * Une réservation n'est consultable que depuis sa propre boutique.
      */
     public function view(User $user, Reservation $reservation): bool
     {
-        return true;
+        return $this->sameShop($user, $reservation);
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
         return true;
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, Reservation $reservation): bool
     {
-        return true;
+        return $this->sameShop($user, $reservation);
     }
 
     /**
-     * Determine whether the user can delete the model.
+     * L'auteur de la réservation, un responsable de la boutique ou un
+     * administrateur. La colonne est `created_by` : le test portait sur
+     * `user_id`, qui n'existe pas, et rendait la condition toujours fausse.
      */
     public function delete(User $user, Reservation $reservation): bool
     {
-        return ($user->id === $reservation->user_id) || ($user->is_manager ?? false)  || ($user->is_admin ?? false);
+        if ($user->is_admin) {
+            return true;
+        }
+
+        if (! $this->sameShop($user, $reservation)) {
+            return false;
+        }
+
+        return $user->id === $reservation->created_by || $user->is_manager;
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
     public function restore(User $user, Reservation $reservation): bool
     {
-        return ($user->is_manager ?? false)  || ($user->is_admin ?? false);
+        return $user->is_admin || ($user->is_manager && $this->sameShop($user, $reservation));
+    }
+
+    public function forceDelete(User $user, Reservation $reservation): bool
+    {
+        return $user->is_admin;
     }
 
     /**
-     * Determine whether the user can permanently delete the model.
+     * Un administrateur voit l'ensemble du réseau ; les autres sont limités à
+     * la boutique à laquelle ils sont rattachés.
      */
-    public function forceDelete(User $user, Reservation $reservation): bool
+    private function sameShop(User $user, Reservation $reservation): bool
     {
-        return ($user->is_manager ?? false)  || ($user->is_admin ?? false);
+        return $user->is_admin
+            || $user->shop_id === null
+            || $user->shop_id === $reservation->shop_id;
     }
 }
