@@ -76,3 +76,9 @@ it('révoque le token courant à la déconnexion', function () {
 
     $this->postJson('/api/auth/logout')->assertOk();
 });
+
+it('répond 401 en JSON même sans en-tête Accept', function () {
+    // Une requête sans Accept: application/json tentait de rediriger vers une
+    // route « login » inexistante, ce qui produisait une 500.
+    $this->get('/api/products')->assertUnauthorized();
+});

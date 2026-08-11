@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\Shop;
 use App\Models\User;
@@ -35,7 +36,7 @@ it('rattache la réservation à la boutique du créateur', function () {
         'last_name' => 'Payet',
         'email' => 'marie@example.re',
         'phone' => '0692000000',
-        'product_id' => \App\Models\Product::factory()->create()->id,
+        'product_id' => Product::factory()->create()->id,
     ]);
 
     expect($reservation->shop_id)->toBe($shop->id)
