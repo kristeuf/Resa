@@ -1,7 +1,7 @@
 <?php
 
 use App\Filament\Pages\ImportProducts;
-use App\Filament\Resources\ReservationResource\Pages\ListReservations;
+use App\Filament\Resources\Reservations\Pages\ListReservations;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\Shop;

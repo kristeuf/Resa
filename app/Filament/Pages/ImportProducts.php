@@ -7,9 +7,9 @@ use App\Models\Product;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -24,17 +24,17 @@ class ImportProducts extends Page implements HasForms
 {
     use InteractsWithForms;
 
-    protected static ?string $navigationIcon = 'heroicon-o-arrow-up-tray';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-up-tray';
 
     protected static ?string $navigationLabel = 'Import produits';
 
-    protected static ?string $navigationGroup = 'Settings';
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings';
 
     protected static ?string $title = 'Import du catalogue Navision';
 
     protected static ?int $navigationSort = 10;
 
-    protected static string $view = 'filament.pages.import-products';
+    protected string $view = 'filament.pages.import-products';
 
     public ?array $data = [];
 
@@ -48,10 +48,10 @@ class ImportProducts extends Page implements HasForms
         $this->form->fill();
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 FileUpload::make('file')
                     ->label('Fichier Navision')
                     ->helperText('Formats acceptés : .xlsx, .xls, .csv — 20 Mo maximum. La première ligne doit contenir les en-têtes (ref, name, prix_vente, central…).')
