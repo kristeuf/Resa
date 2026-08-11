@@ -19,6 +19,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | Durcissement introduit par Laravel 13 : refuse la désérialisation
+    | d'objets PHP arbitraires depuis le cache, ce qui neutralise les chaînes
+    | d'exploitation si la clé APP_KEY venait à fuiter. L'application ne met
+    | en cache que des scalaires et des tableaux, la liste reste donc vide.
+    |
+    */
+
+    'serializable_classes' => false,
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------
     |
