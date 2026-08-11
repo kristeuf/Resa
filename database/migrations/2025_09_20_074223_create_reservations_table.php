@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('reservations', function (Blueprint $table) {
@@ -29,13 +30,13 @@ return new class extends Migration {
             $table->foreignId('shop_id')->constrained('shops')->restrictOnDelete()->index();
 
             // État de la réservation
-            $table->enum('status', ['A_contacte','Accompte_valide','Disponible','annulee','livree'])->default('A_contacte')->index();
+            $table->enum('status', ['A_contacte', 'Accompte_valide', 'Disponible', 'annulee', 'livree'])->default('A_contacte')->index();
 
             $table->timestamps();
             $table->softDeletes();
 
             // Index utiles
-            $table->index(['last_name','first_name']);
+            $table->index(['last_name', 'first_name']);
         });
     }
 

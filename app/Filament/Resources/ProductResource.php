@@ -9,20 +9,25 @@ use Filament\Forms\Components\Grid;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Filament\Tables\Filters\TernaryFilter;
 
 class ProductResource extends Resource
 {
     protected static ?string $model = Product::class;
 
     protected static ?string $navigationLabel = 'Produits';
+
     protected static ?string $modelLabel = 'Produit';
+
     protected static ?string $pluralModelLabel = 'Produits';
+
     protected static ?string $navigationIcon = 'heroicon-o-sparkles';
+
     protected static ?string $activeNavigationIcon = 'heroicon-s-sparkles';
+
     protected static ?string $navigationGroup = 'Settings';
 
     public static function form(Form $form): Form
@@ -32,7 +37,7 @@ class ProductResource extends Resource
                 Grid::make()
                     ->columns(['default' => 1, 'md' => 12])
                     ->schema([
-                        Forms\Components\TextInput::make('ref') 
+                        Forms\Components\TextInput::make('ref')
                             ->label('Référence Navision')
                             ->required()
                             ->unique(ignoreRecord: true)
@@ -67,7 +72,7 @@ class ProductResource extends Resource
                             ->prefix('€')
                             ->default(0)
                             ->columnSpan(['md' => 6]),
-                    ])
+                    ]),
             ]);
     }
 
@@ -115,7 +120,7 @@ class ProductResource extends Resource
                     ->color(fn (int $state): string => match (true) {
                         $state <= 0 => 'danger',
                         $state < 10 => 'warning',
-                        default     => 'success',
+                        default => 'success',
                     }),
 
                 // --- GÉNÉRATION AUTOMATIQUE DES COLONNES ---
@@ -127,8 +132,8 @@ class ProductResource extends Resource
                         ->badge()
                         ->color(fn (int $state): string => match (true) {
                             $state <= 0 => 'danger',
-                            $state < 5  => 'warning',
-                            default     => 'success',
+                            $state < 5 => 'warning',
+                            default => 'success',
                         })
                         ->toggleable(isToggledHiddenByDefault: true);
                 }, $stockColumns, array_keys($stockColumns)),
@@ -146,7 +151,7 @@ class ProductResource extends Resource
                 // --- GÉNÉRATION AUTOMATIQUE DES FILTRES ---
                 // On boucle sur le même tableau $stockColumns pour créer 12 filtres
                 ...array_map(function ($label, $columnKey) {
-                    return TernaryFilter::make('status_' . $columnKey) // Nom unique pour le filtre
+                    return TernaryFilter::make('status_'.$columnKey) // Nom unique pour le filtre
                         ->label($label) // ex: "Stock Saint-Denis"
                         ->indicator($label) // Ce qui s'affiche quand le filtre est actif
                         ->placeholder('Tout afficher')
@@ -195,7 +200,7 @@ class ProductResource extends Resource
             'edit' => Pages\EditProduct::route('/{record}/edit'),
         ];
     }
-    
+
     public static function getNavigationBadge(): ?string
     {
         return static::getModel()::count();

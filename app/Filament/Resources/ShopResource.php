@@ -3,24 +3,25 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ShopResource\Pages;
-use App\Filament\Resources\ShopResource\RelationManagers;
 use App\Models\Shop;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ShopResource extends Resource
 {
     protected static ?string $model = Shop::class;
 
     protected static ?string $navigationLabel = 'Boutiques';
+
     protected static ?string $modelLabel = 'Boutique';
+
     protected static ?string $pluralModelLabel = 'Boutiques';
+
     protected static ?string $navigationIcon = 'heroicon-o-building-storefront';
+
     protected static ?string $activeNavigationIcon = 'heroicon-s-building-storefront';
 
     protected static ?string $navigationGroup = 'Settings';
@@ -90,6 +91,7 @@ class ShopResource extends Resource
             'edit' => Pages\EditShop::route('/{record}/edit'),
         ];
     }
+
     public static function getNavigationBadge(): ?string
     {
         return static::getModel()::count();

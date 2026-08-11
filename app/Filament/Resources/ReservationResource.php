@@ -23,10 +23,15 @@ class ReservationResource extends Resource
     protected static ?string $model = Reservation::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-queue-list';
+
     protected static ?string $activeNavigationIcon = 'heroicon-s-queue-list';
+
     protected static ?string $navigationLabel = 'Réservations';
+
     protected static ?string $modelLabel = 'Réservation';
+
     protected static ?string $pluralModelLabel = 'Réservations';
+
     protected static ?string $recordTitleAttribute = 'last_name';
 
     public static function getGloballySearchableAttributes(): array

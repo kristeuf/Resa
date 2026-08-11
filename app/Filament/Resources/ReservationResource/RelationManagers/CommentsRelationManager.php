@@ -54,6 +54,7 @@ class CommentsRelationManager extends RelationManager
                     ->label('Ajouter un commentaire')
                     ->mutateFormDataUsing(function (array $data): array {
                         $data['user_id'] = auth()->id();
+
                         return $data;
                     })
                     ->modalHeading('Nouveau commentaire'),
@@ -63,6 +64,7 @@ class CommentsRelationManager extends RelationManager
                     ->modalHeading('Modifier le commentaire')
                     ->mutateFormDataUsing(function (array $data): array {
                         $data['user_id'] = auth()->id();
+
                         return $data;
                     })
                     ->icon('heroicon-o-pencil-square')
@@ -70,7 +72,7 @@ class CommentsRelationManager extends RelationManager
                     ->tooltip('Modifier')
                     ->hidden(fn (ReservationComment $record) => $record->trashed()),
                 Tables\Actions\DeleteAction::make()
-                ->icon('heroicon-o-trash')
+                    ->icon('heroicon-o-trash')
                     ->iconButton()
                     ->color('danger')
                     ->tooltip('Supprimer')
@@ -83,7 +85,6 @@ class CommentsRelationManager extends RelationManager
             ]);
     }
 }
-
 
 // --- NOTE ---
 // Ajoute ce RelationManager (ou utilise l'inline repeater que je vais configurer) à ton projet si tu préfères l'approche par onglet :

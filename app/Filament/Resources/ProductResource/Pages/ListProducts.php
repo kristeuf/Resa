@@ -36,7 +36,7 @@ class ListProducts extends ListRecords
                 ])
                 ->action(function (array $data) {
                     // Récupérer le chemin du fichier uploadé
-                    $file_path = storage_path('app/public/' . $data['attachment']);
+                    $file_path = storage_path('app/public/'.$data['attachment']);
 
                     // Lancer l'import
                     try {

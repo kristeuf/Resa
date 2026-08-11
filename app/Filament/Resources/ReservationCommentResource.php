@@ -9,7 +9,6 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -18,14 +17,16 @@ class ReservationCommentResource extends Resource
     protected static ?string $model = ReservationComment::class;
 
     protected static ?string $navigationLabel = 'Commentaires';
+
     protected static ?string $modelLabel = 'Commentaire';
+
     protected static ?string $pluralModelLabel = 'Commentaires';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
     protected static ?string $navigationGroup = 'Settings';
 
     protected static bool $shouldRegisterNavigation = false;
-
 
     public static function form(Form $form): Form
     {
@@ -34,7 +35,7 @@ class ReservationCommentResource extends Resource
                 Forms\Components\Select::make('reservation_id')
                     ->label('Bon de commande')
                     ->relationship('reservation', 'purchase_order')
-                    ->getOptionLabelFromRecordUsing(fn ($record) => trim(($record->purchase_order ? ($record->purchase_order.' — ') : '') . (($record->first_name ?? '') . ' ' . ($record->last_name ?? ''))))
+                    ->getOptionLabelFromRecordUsing(fn ($record) => trim(($record->purchase_order ? ($record->purchase_order.' — ') : '').(($record->first_name ?? '').' '.($record->last_name ?? ''))))
                     ->searchable()
                     ->preload()
                     ->required(),
@@ -56,7 +57,7 @@ class ReservationCommentResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('client_name')
                     ->label('Client')
-                    ->state(fn ($record) => trim((($record->reservation?->first_name ?? '') . ' ' . ($record->reservation?->last_name ?? ''))))
+                    ->state(fn ($record) => trim((($record->reservation?->first_name ?? '').' '.($record->reservation?->last_name ?? ''))))
                     ->sortable()
                     ->searchable(),
                 Tables\Columns\TextColumn::make('reservation.purchase_order')
@@ -81,7 +82,7 @@ class ReservationCommentResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
-                ->icon('heroicon-o-pencil-square')
+                    ->icon('heroicon-o-pencil-square')
                     ->iconButton()
                     ->tooltip('Modifier')
                     ->hidden(fn (ReservationComment $record) => $record->trashed()),

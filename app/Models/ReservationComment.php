@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\{BelongsTo};
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ReservationComment extends Model
 {
-    protected $fillable = ['reservation_id','user_id','comment'];
-    use SoftDeletes;
+    protected $fillable = ['reservation_id', 'user_id', 'comment'];
+
+    use HasFactory, SoftDeletes;
 
     public function reservation(): BelongsTo
     {

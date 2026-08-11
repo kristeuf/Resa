@@ -3,32 +3,29 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
-use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Fieldset;
+use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Split;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Hash;
 
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
+
     protected static ?string $navigationLabel = 'Utilisateurs';
+
     protected static ?string $navigationIcon = 'heroicon-o-user-group';
+
     protected static ?string $activeNavigationIcon = 'heroicon-s-user-group';
+
     protected static ?string $navigationGroup = 'Settings';
 
     public static function form(Form $form): Form
@@ -53,9 +50,9 @@ class UserResource extends Resource
                                 ->label('Mot de passe')
                                 ->password()
                                 ->revealable()
-                                ->required(fn(string $context) => $context === 'create')
-                                ->dehydrated(fn($state) => filled($state))
-                                ->dehydrateStateUsing(fn($state) => Hash::make($state))
+                                ->required(fn (string $context) => $context === 'create')
+                                ->dehydrated(fn ($state) => filled($state))
+                                ->dehydrateStateUsing(fn ($state) => Hash::make($state))
                                 ->maxLength(255),
                         ])->columnSpan([
                             'md' => 4,
@@ -146,6 +143,7 @@ class UserResource extends Resource
             'edit' => Pages\EditUser::route('/{record}/edit'),
         ];
     }
+
     public static function getNavigationBadge(): ?string
     {
         return static::getModel()::count();

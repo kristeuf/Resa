@@ -1,7 +1,9 @@
 <?php
 
-test('the application returns a successful response', function () {
-    $response = $this->get('/');
+test('la racine redirige vers le panel d\'administration', function () {
+    $this->get('/')->assertRedirect('/admin');
+});
 
-    $response->assertStatus(200);
+test('le point de contrôle de santé répond', function () {
+    $this->get('/up')->assertSuccessful();
 });

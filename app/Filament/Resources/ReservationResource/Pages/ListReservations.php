@@ -5,8 +5,8 @@ namespace App\Filament\Resources\ReservationResource\Pages;
 use App\Filament\Resources\ReservationResource;
 use Filament\Actions;
 use Filament\Resources\Components\Tab;
-use Illuminate\Database\Eloquent\Builder;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListReservations extends ListRecords
 {
@@ -18,12 +18,13 @@ class ListReservations extends ListRecords
             Actions\CreateAction::make(),
         ];
     }
+
     public function getTabs(): array
     {
         return [
             'Tout' => Tab::make()
                 ->badge(fn () => ReservationResource::getEloquentQuery()
-                ->count()),
+                    ->count()),
 
             'A contacté' => Tab::make()
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'A_contacte'))

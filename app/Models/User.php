@@ -18,7 +18,6 @@ class User extends Authenticatable implements FilamentUser
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
-
     /**
      * The attributes that are mass assignable.
      *
@@ -30,7 +29,7 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'is_admin',
         'is_manager',
-        'shop_id'
+        'shop_id',
     ];
 
     /**
