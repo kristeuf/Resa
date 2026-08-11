@@ -54,22 +54,45 @@ class ListProducts extends ListRecords
                         }
 
                         // 2. Import avec Laravel Excel en utilisant le disk "public"
+                        $import = new ProductsImport();
+
                         Excel::import(
-                            new ProductsImport(),
+                            $import,
                             $path,
                             'public',
                         );
 
+                        $body = "{$import->importedCount} référence(s) créée(s) ou mise(s) à jour.";
+
+                        if ($import->skippedRows !== []) {
+                            $skipped = count($import->skippedRows);
+                            $lines = implode(', ', array_slice($import->skippedRows, 0, 10));
+                            $body .= " {$skipped} ligne(s) ignorée(s) faute de référence (lignes {$lines}"
+                                .($skipped > 10 ? '…' : '').').';
+                        }
+
                         Notification::make()
                             ->title('Importation réussie')
+                            ->body($body)
                             ->success()
+                            ->persistent()
                             ->send();
                     } catch (\Throwable $e) {
+                        report($e);
+
                         Notification::make()
                             ->title('Erreur lors de l\'importation')
                             ->body($e->getMessage())
                             ->danger()
+                            ->persistent()
                             ->send();
+                    } finally {
+                        // Le disk « public » est exposé par lien symbolique :
+                        // un export Navision contient les prix de revient et
+                        // n'a rien à y faire une fois traité.
+                        if (isset($path)) {
+                            Storage::disk('public')->delete($path);
+                        }
                     }
                 }),
 

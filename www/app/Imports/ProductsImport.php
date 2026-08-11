@@ -3,63 +3,111 @@
 namespace App\Imports;
 
 use App\Models\Product;
-use Maatwebsite\Excel\Concerns\ToModel;
-use Maatwebsite\Excel\Concerns\WithBatchInserts;
+use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
+use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
-class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, WithHeadingRow
+/**
+ * Import du catalogue Navision.
+ *
+ * La référence est unique en base : l'insertion simple échouait dès qu'un
+ * export était rejoué, ce que fait pourtant l'exploitation à chaque mise à
+ * jour du catalogue. On passe donc par un upsert, qui rafraîchit prix et
+ * stocks des références connues et crée les nouvelles.
+ */
+class ProductsImport implements SkipsEmptyRows, ToCollection, WithChunkReading, WithHeadingRow
 {
+    /** Références créées ou mises à jour, pour le compte rendu. */
+    public int $importedCount = 0;
+
+    /** Numéros des lignes ignorées faute de référence. */
+    public array $skippedRows = [];
+
     /**
-    * Mapping des données
-    */
-    public function model(array $row)
+     * Emplacements de stock, dans l'ordre du fichier Navision.
+     */
+    public const STOCK_COLUMNS = [
+        'central', 'stock_pro',
+        'mag_sd', 'mag_sg', 'mag_sp', 'mag_sz', 'mag_sc',
+        'mt_sd', 'mt_sg', 'mt_sp', 'mt_sz', 'sav_ff',
+    ];
+
+    public function collection(Collection $rows): void
     {
-        // On retourne l'instance du modèle
-        // Si vous voulez mettre à jour les produits existants au lieu de créer des erreurs,
-        // on peut utiliser updateOrCreate, mais pour la vitesse pure, voici l'insertion simple :
-        
-        return new Product([
-            'ref'           => $row['ref'],
-            'name'          => $row['name'],
-            'name2'         => $row['name2'],
-            
-            // Gestion des virgules potentielles ou cellules vides
-            'prix_revient'  => $this->formatPrice($row['prix_revient']),
-            'prix_vente'    => $this->formatPrice($row['prix_vente']),
-            
-            'family'        => $row['family'],
-            'sous_family'   => $row['sous_family'],
-            
-            // Stocks
-            'central'       => $row['central'] ?? 0,
-            'mag_sd'        => $row['mag_sd'] ?? 0,
-            'mag_sg'        => $row['mag_sg'] ?? 0,
-            'mag_sp'        => $row['mag_sp'] ?? 0,
-            'mag_sz'        => $row['mag_sz'] ?? 0,
-            'mag_sc'        => $row['mag_sc'] ?? 0,
-            'mt_sd'         => $row['mt_sd'] ?? 0,
-            'mt_sg'         => $row['mt_sg'] ?? 0,
-            'mt_sp'         => $row['mt_sp'] ?? 0,
-            'mt_sz'         => $row['mt_sz'] ?? 0,
-            'sav_ff'        => $row['sav_ff'] ?? 0,
-            'stock_pro'     => $row['stock_pro'] ?? 0,
-        ]);
+        $payload = [];
+
+        foreach ($rows as $index => $row) {
+            $ref = trim((string) ($row['ref'] ?? ''));
+
+            if ($ref === '') {
+                // +2 : la ligne d'en-tête, et l'indexation à partir de 1.
+                $this->skippedRows[] = $index + 2;
+
+                continue;
+            }
+
+            // Toutes les colonnes sont facultatives sauf la référence : un
+            // export partiel ne doit pas interrompre l'import.
+            $attributes = [
+                'ref' => $ref,
+                'name' => $this->nullableString($row['name'] ?? null),
+                'name2' => $this->nullableString($row['name2'] ?? null),
+                'prix_revient' => $this->formatPrice($row['prix_revient'] ?? null),
+                'prix_vente' => $this->formatPrice($row['prix_vente'] ?? null),
+                'family' => $this->nullableString($row['family'] ?? null),
+                'sous_family' => $this->nullableString($row['sous_family'] ?? null),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            foreach (self::STOCK_COLUMNS as $column) {
+                $attributes[$column] = (int) ($row[$column] ?? 0);
+            }
+
+            $payload[] = $attributes;
+        }
+
+        if ($payload === []) {
+            return;
+        }
+
+        // created_at est volontairement exclu de la mise à jour : une
+        // référence déjà connue garde sa date d'entrée au catalogue.
+        Product::upsert(
+            $payload,
+            uniqueBy: ['ref'],
+            update: array_merge(
+                ['name', 'name2', 'prix_revient', 'prix_vente', 'family', 'sous_family', 'updated_at'],
+                self::STOCK_COLUMNS,
+            ),
+        );
+
+        $this->importedCount += count($payload);
     }
 
     /**
-    * Helper pour nettoyer les prix (ex: remplacer ',' par '.')
-    */
-    private function formatPrice($price)
+     * Les exports Navision utilisent la virgule décimale, et parfois un espace
+     * insécable comme séparateur de milliers.
+     */
+    private function formatPrice(mixed $price): float
     {
-        if (!$price) return 0;
-        // Remplace virgule par point si nécessaire
-        return str_replace(',', '.', $price);
+        if (blank($price)) {
+            return 0.0;
+        }
+
+        $normalized = str_replace([' ', "\u{00A0}", ' '], '', (string) $price);
+        $normalized = str_replace(',', '.', $normalized);
+
+        return is_numeric($normalized) ? (float) $normalized : 0.0;
     }
 
-    public function batchSize(): int
+    private function nullableString(mixed $value): ?string
     {
-        return 1000;
+        $value = trim((string) ($value ?? ''));
+
+        return $value === '' ? null : $value;
     }
 
     public function chunkSize(): int
